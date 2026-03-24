@@ -60,13 +60,22 @@ pub fn text_to_token_ids(phonemes: &str) -> Vec<i64> {
 /// Call espeak-ng to phonemize English text.
 /// Returns IPA phoneme string.
 pub fn phonemize(text: &str) -> Result<String> {
-    let output = Command::new("espeak-ng")
-        .args([
-            "--ipa", "-q",
-            "--sep=", // no separator between phonemes within a word
-            "-v", "en-us",
-            text,
-        ])
+    let mut cmd = Command::new("espeak-ng");
+    cmd.args([
+        "--ipa", "-q",
+        "--sep=", // no separator between phonemes within a word
+        "-v", "en-us",
+        text,
+    ]);
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let output = cmd
         .output()
         .context("Failed to run espeak-ng. Is it installed? (brew install espeak-ng / apt install espeak-ng)")?;
 
